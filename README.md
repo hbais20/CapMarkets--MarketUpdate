@@ -34,7 +34,9 @@ Cited figures are single statistics taken from public reports, with the publishe
 
 ## How refresh works
 
-A scheduled workflow runs on weekdays, fetches the data, commits `site/data.json`, and redeploys the page. If one series fails to download, its previous data is kept and flagged, the rest still update, and the run is marked failed so you notice. The "Last successful refresh" time only moves forward when every series downloaded. If the article page layout changes, the article lists may come back empty; the rest of the dashboard is unaffected.
+A scheduled workflow runs hourly on weekdays (about 8am to 6pm Central) plus once overnight. It fetches the data and redeploys the page every time, so the "Last successful refresh" time stays current. It only saves a new copy of `site/data.json` to the repository when the data values or headlines actually changed, which keeps the history readable. You can also start a run any time from the Actions tab.
+
+If one series fails to download, its previous data is kept and flagged, the rest still update, and the run is marked failed so you notice. The "Last successful refresh" time only moves forward when every series downloaded. If the article page layout changes, the article lists may come back empty; the rest of the dashboard is unaffected. Most series only change once a day, week, month or quarter, so many runs will find nothing new.
 
 ## Before you rely on it
 
