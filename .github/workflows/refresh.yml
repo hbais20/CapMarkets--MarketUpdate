@@ -2,8 +2,11 @@ name: Refresh data and deploy
 
 on:
   schedule:
-    # Weekdays at 12:30 UTC. GitHub may start scheduled runs several minutes late.
-    - cron: "30 12 * * 1-5"
+    # Hourly on weekdays, 13:00-23:00 UTC = about 8am-6pm Central (7am-5pm during winter time).
+    - cron: "7 13-23 * * 1-5"
+    # One overnight run, 06:00 UTC Tue-Sat = Mon-Fri evenings in Central.
+    # (Minute 7 instead of 0: GitHub is busiest at the top of the hour and may delay runs.)
+    - cron: "7 6 * * 2-6"
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -37,14 +40,27 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python fetch_data.py
 
-      - name: Commit updated data
+      - name: Commit updated data (only when values changed)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/data.json
-          if git diff --staged --quiet; then
-            echo "No changes to commit."
+          # Compare the new data with the last committed copy, ignoring the two refresh timestamps.
+          if python3 - <<'PY'
+          import json, subprocess, sys
+          IGNORE = ("generated_at_utc", "last_full_refresh_utc")
+          def strip(d):
+              return {k: v for k, v in d.items() if k not in IGNORE}
+          try:
+              old = json.loads(subprocess.check_output(["git", "show", "HEAD:site/data.json"]))
+          except Exception:
+              sys.exit(1)  # nothing committed yet: treat as changed
+          new = json.load(open("site/data.json"))
+          sys.exit(0 if strip(old) == strip(new) else 1)
+          PY
+          then
+            echo "Values unchanged: skipping the commit. The deployed page still gets the new refresh time."
           else
+            git add site/data.json
             git commit -m "Refresh data $(date -u +%Y-%m-%dT%H:%MZ)"
             git pull --rebase origin main || true
             git push
