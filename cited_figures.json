@@ -1,0 +1,4 @@
+{
+  "note": "Add one object per figure to items. Leave items empty and this section stays hidden. Fields: label, value, as_of (YYYY-MM-DD), publisher, report_title, url. Use figures from the public report itself and link to it.",
+  "items": []
+}

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U.S. Credit and Markets Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #edf0f3; --surface: #ffffff; --ink: #16222e; --muted: #556575; --line: #d3dae1;
+    --accent: #0b5c73; --accent-soft: #dcecf1; --warn: #b3261e; --ok: #1e7a45;
+    --c1: #0b5c73; --c2: #9a6700; --c3: #7a4fa3;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --sans: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1a24; --surface: #162532; --ink: #e6edf3; --muted: #93a4b5; --line: #26394a;
+      --accent: #5bb6d0; --accent-soft: #1b3544; --warn: #ff8a80; --ok: #6fcf97;
+      --c1: #5bb6d0; --c2: #e0a93b; --c3: #b794e0;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 4.5rem; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 400 15px/1.55 var(--sans); }
+  a { color: var(--accent); }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 2rem 1.25rem 3rem; }
+  h1 { font: 600 clamp(1.8rem, 4vw, 2.6rem)/1.15 var(--serif); margin: 0 0 .5rem; letter-spacing: -.01em; }
+  h2 { font: 600 1.35rem/1.3 var(--serif); margin: 0 0 .75rem; }
+  h3 { font: 600 1.1rem/1.3 var(--serif); margin: 0 0 .25rem; }
+  .lede { max-width: 70ch; color: var(--muted); margin: 0 0 1.5rem; }
+
+  .ledger { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 1rem; }
+  .ledger-head { display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; padding: 1.1rem 1.25rem; }
+  .ledger-head div { min-width: 12rem; }
+  .label { color: var(--muted); font-size: .85rem; }
+  .big { font: 600 1.35rem/1.3 var(--serif); font-variant-numeric: tabular-nums; }
+  .sub { color: var(--muted); font-size: .85rem; }
+  details.fresh { border-top: 1px solid var(--line); }
+  details.fresh summary { cursor: pointer; padding: .7rem 1.25rem; color: var(--accent); font-weight: 500; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: .5rem 1.25rem; border-top: 1px solid var(--line); white-space: nowrap; }
+  th { font-weight: 600; color: var(--muted); font-size: .85rem; }
+  td.num, th.num { text-align: right; }
+  .flag { color: var(--warn); font-weight: 600; }
+  .okay { color: var(--ok); }
+  .banner { background: var(--surface); border: 1px solid var(--warn); border-radius: 6px; padding: .75rem 1.25rem; margin-bottom: 1rem; color: var(--warn); }
+
+  nav.sections { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center;
+    background: var(--bg); padding: .75rem 0; margin-bottom: 1rem; border-bottom: 1px solid var(--line); }
+  nav.sections a { text-decoration: none; font-weight: 500; }
+  nav.sections a:hover { text-decoration: underline; }
+  nav.sections .spacer { flex: 1; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--surface); }
+  .seg button { font: 500 .9rem var(--sans); color: var(--ink); background: transparent; border: 0; padding: .4rem .8rem; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: var(--surface); }
+
+  section.block { margin-top: 2.25rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 1.25rem; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1.1rem 1.25rem 1.1rem; min-width: 0; }
+  .card .why { color: var(--muted); margin: 0 0 .75rem; font-size: .92rem; }
+  .chart-box { position: relative; height: 240px; }
+  .mini { margin-top: .9rem; font-size: .85rem; }
+  .mini th, .mini td { padding: .35rem .5rem; white-space: normal; }
+  .mini th:first-child, .mini td:first-child { padding-left: 0; }
+  .mini td:last-child, .mini th:last-child { padding-right: 0; }
+  .swatch { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .4rem; vertical-align: baseline; }
+  .note-line { color: var(--muted); font-size: .8rem; margin: .5rem 0 0; }
+
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); gap: 1.25rem; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1.1rem 1.25rem; min-width: 0; }
+  .panel p.note { color: var(--muted); font-size: .9rem; margin: 0 0 .75rem; }
+  .panel ul { list-style: none; margin: 0; padding: 0; }
+  .panel li { display: grid; grid-template-columns: 6.5rem 1fr; gap: .15rem 1rem; padding: .6rem 0; border-top: 1px solid var(--line); }
+  .panel li .when { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .panel li .src { display: block; font-size: .8rem; color: var(--muted); }
+  @media (max-width: 560px) { .panel li { grid-template-columns: 1fr; } }
+
+  .notes { margin-top: 2.25rem; color: var(--muted); font-size: .85rem; max-width: 85ch; }
+  .notes p { margin: 0 0 .5rem; }
+  #empty { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 1.25rem; }
+  #empty code { background: var(--accent-soft); padding: .1rem .35rem; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>U.S. credit and markets monitor</h1>
+    <p class="lede">Private credit has no public index, so this page tracks what drives and stresses it: rates, credit spreads, bank lending, loan performance, inflation and oil, and the AI-driven equity market. Charts update automatically from public data.</p>
+  </header>
+
+  <div id="empty" hidden>
+    <h2>No data yet</h2>
+    <p>The page could not load <code>data.json</code>. Run the &ldquo;Refresh data and deploy&rdquo; workflow from the repository&rsquo;s Actions tab. If you opened this file directly from your computer, serve the folder instead: <code>python -m http.server</code> inside <code>site/</code>.</p>
+  </div>
+
+  <main id="content" hidden>
+    <div id="fail-banner" class="banner" hidden></div>
+
+    <section class="ledger" aria-labelledby="fresh-h">
+      <div class="ledger-head">
+        <div>
+          <div class="label" id="fresh-h">Last successful refresh</div>
+          <div class="big" id="refresh-local">&nbsp;</div>
+          <div class="sub" id="refresh-utc"></div>
+        </div>
+        <div>
+          <div class="label">Newest observation across series</div>
+          <div class="big" id="newest-obs">&nbsp;</div>
+          <div class="sub">Set by each source&rsquo;s release schedule, not by the refresh</div>
+        </div>
+        <div>
+          <div class="label">Series later than expected</div>
+          <div class="big" id="late-count">&nbsp;</div>
+          <div class="sub">Based on each series&rsquo; usual release lag</div>
+        </div>
+      </div>
+      <details class="fresh">
+        <summary>Freshness by series</summary>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Series</th><th>Frequency</th><th class="num">Latest value</th><th>Latest observation</th><th class="num">Age</th></tr></thead>
+            <tbody id="ledger-body"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <nav class="sections" aria-label="Sections" id="nav">
+      <span class="spacer"></span>
+      <span class="label" id="range-label">Chart range</span>
+      <div class="seg" role="group" aria-labelledby="range-label" id="range"></div>
+    </nav>
+
+    <div id="sections"></div>
+
+    <section class="block" id="articles" aria-labelledby="articles-h">
+      <h2 id="articles-h">Articles</h2>
+      <div class="two">
+        <div class="panel">
+          <h3>AI, markets and credit</h3>
+          <p class="note">Headlines about AI, chips and technology financing. Headline, date and link only; the content stays with the publisher.</p>
+          <ul id="news-ai"></ul>
+        </div>
+        <div class="panel">
+          <h3>Markets and macro</h3>
+          <p class="note">Everything else from the same sources, plus Federal Reserve and SEC announcements.</p>
+          <ul id="news-general"></ul>
+        </div>
+      </div>
+      <p class="note-line" id="news-err" hidden></p>
+    </section>
+
+    <section class="block" id="cited" aria-labelledby="cited-h" hidden>
+      <h2 id="cited-h">Cited figures</h2>
+      <div class="panel">
+        <p class="note">Statistics with no free data feed, taken from publicly posted research and updated by hand. Secondary sources: each links to the original report.</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Figure</th><th class="num">Value</th><th>As of</th><th>Source</th></tr></thead>
+            <tbody id="cited-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="notes" aria-label="Method notes">
+      <p><strong>Units and transformations.</strong> Every chart shows levels as published, except the two CPI lines, which are year-over-year percent changes calculated here from the published index. Nothing is rebased or converted. No exchange rates are used.</p>
+      <p><strong>Sample period.</strong> From <span id="sample-start"></span> where the source allows. FRED limits the ICE credit spread series to roughly the last three years, so those charts start later.</p>
+      <p><strong>Age</strong> is the number of days since a series&rsquo; latest observation. Quarterly and monthly series are dated at the start of their period, so they look older than they are. The &ldquo;later than expected&rdquo; flag allows for each frequency&rsquo;s normal release lag.</p>
+      <p>For information only. Not investment advice.</p>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var DATA = null, SERIES = {}, charts = [], rangeYears = 5;
+  var RANGES = [["1Y", 1], ["3Y", 3], ["5Y", 5], ["Max", 0]];
+  var STALE_DAYS = { daily: 7, weekly: 14, monthly: 75, quarterly: 170 };
+
+  function $(s) { return document.querySelector(s); }
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function parseDay(s) { return new Date(s.slice(0, 10) + "T00:00:00Z"); }
+  function fmtDay(s) { return parseDay(s).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" }); }
+  function fmtVal(v, d) { return Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+  function ageDays(s) { return Math.floor((Date.now() - parseDay(s).getTime()) / 864e5); }
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function isLate(s) { return ageDays(s.latest_date) > STALE_DAYS[s.kind]; }
+  function safeHref(u) { return /^https?:\/\//i.test(u) ? u : "#"; }
+
+  function load() {
+    fetch("data.json?v=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) { DATA = d; d.series.forEach(function (s) { SERIES[s.id] = s; }); build(); })
+      .catch(function () { $("#empty").hidden = false; });
+    fetch("cited_figures.json?v=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (c) { if (c && c.items && c.items.length) buildCited(c.items); })
+      .catch(function () {});
+  }
+
+  function build() {
+    $("#content").hidden = false;
+    var full = DATA.last_full_refresh_utc;
+    if (full) {
+      $("#refresh-local").textContent = new Date(full).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" });
+      $("#refresh-utc").textContent = full.replace("T", " ").replace("+00:00", " UTC");
+    } else {
+      $("#refresh-local").textContent = "None yet";
+    }
+    if (DATA.failures && DATA.failures.length) {
+      var b = $("#fail-banner");
+      b.hidden = false;
+      b.textContent = "The latest refresh attempt did not complete for " + DATA.failures.length + " series, so their previous data is shown. The last fully successful refresh is the time above.";
+    }
+    $("#sample-start").textContent = fmtDay(DATA.sample_start);
+    var newest = DATA.series.map(function (s) { return s.latest_date; }).sort().pop();
+    $("#newest-obs").textContent = fmtDay(newest);
+    var late = DATA.series.filter(isLate).length;
+    var lc = $("#late-count");
+    lc.textContent = late + " of " + DATA.series.length;
+    lc.className = "big " + (late ? "flag" : "okay");
+
+    var body = $("#ledger-body");
+    DATA.series.forEach(function (s) {
+      var tr = el("tr");
+      tr.appendChild(el("td", null, s.short + " (" + s.id + ")"));
+      tr.appendChild(el("td", null, s.frequency));
+      tr.appendChild(el("td", { "class": "num" }, fmtVal(s.latest_value, s.decimals)));
+      tr.appendChild(el("td", null, fmtDay(s.latest_date)));
+      var l = isLate(s);
+      tr.appendChild(el("td", { "class": "num " + (l ? "flag" : "okay") }, ageDays(s.latest_date) + " d" + (l ? " (late)" : "")));
+      body.appendChild(tr);
+    });
+
+    var nav = $("#nav"), spacer = nav.querySelector(".spacer");
+    DATA.sections.forEach(function (sec) {
+      var a = el("a", { href: "#sec-" + sec.key }, sec.title);
+      nav.insertBefore(a, spacer);
+    });
+    nav.insertBefore(el("a", { href: "#articles" }, "Articles"), spacer);
+
+    var seg = $("#range");
+    RANGES.forEach(function (r) {
+      var btn = el("button", { type: "button", "aria-pressed": String(r[1] === rangeYears) }, r[0]);
+      btn.addEventListener("click", function () {
+        rangeYears = r[1];
+        Array.prototype.forEach.call(seg.children, function (c) { c.setAttribute("aria-pressed", "false"); });
+        btn.setAttribute("aria-pressed", "true");
+        drawCharts();
+      });
+      seg.appendChild(btn);
+    });
+
+    buildSections();
+    drawCharts();
+    buildNews();
+  }
+
+  function seriesColor(i) { return css("--c" + (i + 1)); }
+
+  function buildSections() {
+    var host = $("#sections");
+    DATA.sections.forEach(function (sec) {
+      var block = el("section", { "class": "block", id: "sec-" + sec.key, "aria-labelledby": "h-" + sec.key });
+      block.appendChild(el("h2", { id: "h-" + sec.key }, sec.title));
+      var grid = el("div", { "class": "grid" });
+      DATA.charts.filter(function (c) { return c.section === sec.key; }).forEach(function (c) {
+        var have = c.series.filter(function (id) { return SERIES[id]; });
+        if (!have.length) return;
+        var card = el("article", { "class": "card" });
+        card.appendChild(el("h3", null, c.title));
+        card.appendChild(el("p", { "class": "why" }, c.why));
+        var box = el("div", { "class": "chart-box" });
+        box.appendChild(el("canvas", { id: "c-" + c.key, role: "img", "aria-label": c.title + " over time" }));
+        card.appendChild(box);
+
+        var tbl = el("table", { "class": "mini" });
+        var head = el("tr");
+        ["Series", "Latest", "As of", "Links"].forEach(function (h, i) { head.appendChild(el("th", i === 1 ? { "class": "num" } : null, h)); });
+        var thead = el("thead"); thead.appendChild(head); tbl.appendChild(thead);
+        var tb = el("tbody");
+        have.forEach(function (id, i) {
+          var s = SERIES[id], tr = el("tr");
+          var td0 = el("td");
+          if (have.length > 1) { var sw = el("span", { "class": "swatch" }); sw.style.background = "var(--c" + (i + 1) + ")"; td0.appendChild(sw); }
+          td0.appendChild(document.createTextNode(s.short));
+          tr.appendChild(td0);
+          tr.appendChild(el("td", { "class": "num" }, fmtVal(s.latest_value, s.decimals)));
+          tr.appendChild(el("td", null, fmtDay(s.latest_date)));
+          var tdl = el("td");
+          tdl.appendChild(el("a", { href: "https://fred.stlouisfed.org/series/" + s.id, target: "_blank", rel: "noopener" }, "FRED"));
+          tdl.appendChild(document.createTextNode(" \u00b7 "));
+          tdl.appendChild(el("a", { href: safeHref(s.original_source_url), target: "_blank", rel: "noopener" }, "Publisher"));
+          tr.appendChild(tdl);
+          tb.appendChild(tr);
+        });
+        tbl.appendChild(tb);
+        var wrap = el("div", { "class": "table-scroll" }); wrap.appendChild(tbl); card.appendChild(wrap);
+
+        var units = [], freqs = [], sources = [], trans = [], titles = [], carried = [];
+        have.forEach(function (id) {
+          var s = SERIES[id];
+          if (units.indexOf(s.units) < 0) units.push(s.units);
+          if (freqs.indexOf(s.frequency) < 0) freqs.push(s.frequency);
+          if (sources.indexOf(s.source) < 0) sources.push(s.source);
+          if (trans.indexOf(s.transformation) < 0) trans.push(s.transformation);
+          if (s.fred_title) titles.push(s.id + ": " + s.fred_title);
+          if (s.status === "carried_forward") carried.push(s.short);
+        });
+        card.appendChild(el("p", { "class": "note-line" }, "Units: " + units.join("; ") + ". Frequency: " + freqs.join("; ") + ". Source: " + sources.join("; ") + ". Transformation: " + trans.join(" ")));
+        card.appendChild(el("p", { "class": "note-line" }, "FRED titles: " + titles.join(" | ")));
+        if (carried.length) card.appendChild(el("p", { "class": "note-line flag" }, "Not refreshed in the latest attempt: " + carried.join(", ") + "."));
+        grid.appendChild(card);
+      });
+      block.appendChild(grid);
+      host.appendChild(block);
+    });
+  }
+
+  function cutoffIso(s) {
+    var end = parseDay(s.latest_date), cut = new Date(end);
+    cut.setUTCFullYear(cut.getUTCFullYear() - rangeYears);
+    return cut.toISOString().slice(0, 10);
+  }
+
+  function drawCharts() {
+    charts.forEach(function (c) { c.destroy(); });
+    charts = [];
+    var ink = css("--muted"), line = css("--line");
+    DATA.charts.forEach(function (c) {
+      var canvas = document.getElementById("c-" + c.key);
+      if (!canvas) return;
+      var have = c.series.filter(function (id) { return SERIES[id]; });
+      var maps = [], dateSet = {};
+      have.forEach(function (id) {
+        var s = SERIES[id], m = {}, cut = rangeYears > 0 ? cutoffIso(s) : "0000";
+        s.observations.forEach(function (p) { if (p[0] >= cut) { m[p[0]] = p[1]; dateSet[p[0]] = 1; } });
+        maps.push(m);
+      });
+      var labels = Object.keys(dateSet).sort();
+      var datasets = have.map(function (id, i) {
+        var s = SERIES[id], col = seriesColor(i), sparse = s.kind === "quarterly" || s.kind === "monthly";
+        return {
+          label: s.short, data: labels.map(function (d) { return maps[i][d] === undefined ? null : maps[i][d]; }),
+          borderColor: col, backgroundColor: col, borderWidth: 1.75,
+          pointRadius: s.kind === "quarterly" ? 2.5 : (s.kind === "monthly" ? 1.5 : 0), pointHoverRadius: 4, tension: 0, spanGaps: true,
+          stepped: false
+        };
+      });
+      var units = [];
+      have.forEach(function (id) { if (units.indexOf(SERIES[id].units) < 0) units.push(SERIES[id].units); });
+      var decimals = {}; have.forEach(function (id) { decimals[SERIES[id].short] = SERIES[id].decimals; });
+      charts.push(new Chart(canvas.getContext("2d"), {
+        type: "line",
+        data: { labels: labels, datasets: datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { display: have.length > 1, labels: { color: ink, boxWidth: 12 } },
+            tooltip: { callbacks: {
+              title: function (items) { return fmtDay(items[0].label); },
+              label: function (item) { return item.dataset.label + ": " + fmtVal(item.parsed.y, decimals[item.dataset.label]); }
+            } }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: ink, maxRotation: 0, autoSkip: true, maxTicksLimit: 6,
+              callback: function (v) { return parseDay(this.getLabelForValue(v)).toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" }); } } },
+            y: { grid: { color: line }, ticks: { color: ink }, title: { display: true, text: units.join(" / "), color: ink } }
+          }
+        }
+      }));
+    });
+  }
+
+  function fillNews(sel, items) {
+    var list = $(sel);
+    if (!items.length) list.appendChild(el("li", null, "Nothing retrieved in the last refresh."));
+    items.forEach(function (n) {
+      var li = el("li");
+      li.appendChild(el("span", { "class": "when" }, n.published ? fmtDay(n.published) : ""));
+      var d = el("div");
+      d.appendChild(el("a", { href: safeHref(n.link), target: "_blank", rel: "noopener" }, n.title));
+      d.appendChild(el("span", { "class": "src" }, n.source));
+      li.appendChild(d);
+      list.appendChild(li);
+    });
+  }
+
+  function buildNews() {
+    fillNews("#news-ai", DATA.news.ai || []);
+    fillNews("#news-general", DATA.news.general || []);
+    if (DATA.news.errors && DATA.news.errors.length) {
+      var e = $("#news-err");
+      e.hidden = false;
+      e.textContent = "Some article sources could not be reached in the last refresh: " + DATA.news.errors.length + ".";
+    }
+  }
+
+  function buildCited(items) {
+    $("#cited").hidden = false;
+    var body = $("#cited-body");
+    items.forEach(function (it) {
+      var tr = el("tr");
+      tr.appendChild(el("td", null, it.label));
+      tr.appendChild(el("td", { "class": "num" }, it.value));
+      var old = it.as_of && ageDays(it.as_of) > 120;
+      tr.appendChild(el("td", { "class": old ? "flag" : "" }, it.as_of ? fmtDay(it.as_of) + (old ? " (old)" : "") : ""));
+      var td = el("td");
+      td.appendChild(el("a", { href: safeHref(it.url), target: "_blank", rel: "noopener" }, it.publisher + (it.report_title ? ": " + it.report_title : "")));
+      tr.appendChild(td);
+      body.appendChild(tr);
+    });
+  }
+
+  if (window.matchMedia) {
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { if (DATA) { drawCharts(); } });
+  }
+  load();
+})();
+</script>
+</body>
+</html>
